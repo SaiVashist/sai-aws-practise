@@ -1,0 +1,33 @@
+{
+  "dictionary": {
+    "namespace": "demo_dictionary",
+    "name": "demo_dictionary",
+    "version": 1,
+    "revision": 5,
+    "types": [
+      {
+        "type": "Entity",
+        "name": "ExampleEntityA",
+        "description": "Test description",
+        "fields": [
+          {
+            "name": "col1",
+            "description": "col1",
+            "type": "boolean"
+          },
+          {
+            "name": "id",
+            "description": "Identifier",
+            "type": "string",
+            "mandatory": true,
+            "maxLength": 100
+          }
+        ]
+      }
+    ]
+  },
+  "atlasMetadata": {
+    "atlasLogicalDatasetName": "Example Source Dataset",
+    "atlasLogicalDatasetIri": "https://example.invalid/replace-with-existing-fabric-dataset-iri"
+  }
+}

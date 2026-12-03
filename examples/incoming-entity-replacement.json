@@ -1,0 +1,28 @@
+{
+  "dictionary": {
+    "namespace": "demo_namespace",
+    "name": "demo_namespace",
+    "revision": 6,
+    "types": [
+      {
+        "type": "Entity",
+        "name": "ExampleEntityB",
+        "description": "New logical entity",
+        "fields": [
+          {
+            "name": "fieldA",
+            "type": "string"
+          },
+          {
+            "name": "fieldB",
+            "type": "integer"
+          }
+        ]
+      }
+    ]
+  },
+  "atlasMetadata": {
+    "atlasLogicalDatasetName": "Example Source Dataset",
+    "atlasLogicalDatasetIri": "https://example.invalid/catalog/test-fabric-dataset-2"
+  }
+}

@@ -1,0 +1,28 @@
+# Build output
+target/
+*.class
+*.jar
+*.log
+
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+secrets.*
+aws-credentials*
+
+# IDE and OS
+.idea/
+.vscode/
+.project
+.classpath
+.settings/
+.DS_Store
+Thumbs.db
+
+# SAM and temp state
+.aws-sam/
+.cache/

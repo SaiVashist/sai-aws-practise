@@ -1,0 +1,109 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Metadata Bridge - data.world Edit Layer reconciliation (QA-first, DRY_RUN=true)
+Parameters:
+  InputBucket:
+    Type: String
+  InputPrefix:
+    Type: String
+    Default: 'schemas/'
+  DataWorldOwner:
+    Type: String
+  DataWorldTokenSecretArn:
+    Type: String
+  ManagedResourceIriPrefix:
+    Type: String
+    Description: Platform-approved reserved prefix ending in / (e.g., https://your-approved-iri-base/metadata-bridge/)
+  LogicalDataTypeIri:
+    Type: String
+  LogicalFieldTypeIri:
+    Type: String
+  LogicalDataElementTypeIri:
+    Type: String
+  FabricDatasetTypeIri:
+    Type: String
+  LogicalDataCollectionIri:
+    Type: String
+  LogicalFieldCollectionIri:
+    Type: String
+  DatasetToDataRelationshipIri:
+    Type: String
+  FieldToDataRelationshipIri:
+    Type: String
+  DataTypePropertyIri:
+    Type: String
+    Description: Required for mapping fields[].type
+  MandatoryPropertyIri:
+    Type: String
+    Default: ''
+  MaxLengthPropertyIri:
+    Type: String
+    Default: ''
+  AbbreviatedNamePropertyIri:
+    Type: String
+    Default: ''
+Globals:
+  Function:
+    Timeout: 600
+    MemorySize: 1024
+Resources:
+  SyncStateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+  MetadataBridgeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: java17
+      Handler: com.example.metabridge.handler.LambdaHandler::handleRequest
+      CodeUri: target/metadata-bridge-1.0.0-SNAPSHOT-all.jar
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            - Effect: Allow
+              Action: [s3:GetObject]
+              Resource: !Sub 'arn:aws:s3:::${InputBucket}/${InputPrefix}*'
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt SyncStateTable.Arn
+            - Effect: Allow
+              Action: [secretsmanager:GetSecretValue]
+              Resource: !Ref DataWorldTokenSecretArn
+      Environment:
+        Variables:
+          DW_OWNER: !Ref DataWorldOwner
+          DW_TOKEN_SECRET_ARN: !Ref DataWorldTokenSecretArn
+          SYNC_STATE_TABLE: !Ref SyncStateTable
+          ALLOWED_S3_BUCKETS: !Ref InputBucket
+          DW_MANAGED_RESOURCE_IRI_PREFIX: !Ref ManagedResourceIriPrefix
+          DW_LOGICAL_DATA_TYPE_IRI: !Ref LogicalDataTypeIri
+          DW_LOGICAL_FIELD_TYPE_IRI: !Ref LogicalFieldTypeIri
+          DW_LOGICAL_DATA_ELEMENT_TYPE_IRI: !Ref LogicalDataElementTypeIri
+          DW_FABRIC_DATASET_TYPE_IRI: !Ref FabricDatasetTypeIri
+          DW_LOGICAL_DATA_COLLECTION_IRI: !Ref LogicalDataCollectionIri
+          DW_LOGICAL_FIELD_COLLECTION_IRI: !Ref LogicalFieldCollectionIri
+          DW_DATASET_TO_LOGICAL_DATA_REL_IRI: !Ref DatasetToDataRelationshipIri
+          DW_FIELD_TO_LOGICAL_DATA_REL_IRI: !Ref FieldToDataRelationshipIri
+          DW_PROPERTY_DATA_TYPE_IRI: !Ref DataTypePropertyIri
+          DW_PROPERTY_MANDATORY_IRI: !Ref MandatoryPropertyIri
+          DW_PROPERTY_MAX_LENGTH_IRI: !Ref MaxLengthPropertyIri
+          DW_PROPERTY_ABBREVIATED_NAME_IRI: !Ref AbbreviatedNamePropertyIri
+          DRY_RUN: 'true'
+          FULL_SNAPSHOT: 'false'
+          ALLOW_UNLINK: 'false'
+          STRICT_PROPERTY_MAPPING: 'true'
+          UPDATE_DATASET_PROPERTIES: 'false'
+          VERSION_SOURCE: 'NONE'
+Outputs:
+  FunctionArn:
+    Value: !GetAtt MetadataBridgeFunction.Arn
+  StateTableName:
+    Value: !Ref SyncStateTable
