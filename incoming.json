@@ -1,0 +1,112 @@
+
+{
+  "atlasMetadata": {
+    "atlasLogicalDatasetIri": "https://example.org/resources/fabric-dataset-001",
+    "atlasLogicalDatasetName": "Test Fabric Dataset"
+  },
+  "dictionary": {
+    "name": "PolicyDictionary",
+    "namespace": "demo.policy",
+    "version": 1,
+    "revision": 5,
+    "types": [
+      {
+        "name": "Policy",
+        "type": "Entity",
+        "description": "Policy information",
+        "fields": [
+          {
+            "name": "id",
+            "type": "int",
+            "mandatory": true
+          },
+          {
+            "name": "policyNumber",
+            "type": "string",
+            "maxLength": 100
+          },
+          {
+            "name": "insurance",
+            "type": "Insurance"
+          }
+        ]
+      },
+      {
+        "name": "Insurance",
+        "type": "Struct",
+        "description": "Insurance details",
+        "fields": [
+          {
+            "name": "premium",
+            "type": "decimal"
+          },
+          {
+            "name": "provider",
+            "type": "string"
+          },
+          {
+            "name": "address",
+            "type": "Address"
+          }
+        ]
+      },
+      {
+        "name": "Address",
+        "type": "Struct",
+        "description": "Address details",
+        "fields": [
+          {
+            "name": "city",
+            "type": "string"
+          },
+          {
+            "name": "zipCode",
+            "type": "int"
+          },
+          {
+            "name": "state",
+            "type": "string"
+          }
+        ]
+      },
+       {
+        "name": "DataInfo",
+        "type": "Entity",
+        "description": "DataInfo information",
+        "fields": [
+          {
+            "name": "id",
+            "type": "int",
+            "mandatory": true
+          },
+          {
+            "name": "dataNumber",
+            "type": "string",
+            "maxLength": 100
+          },
+          {
+            "name": "DataInfoUsers",
+            "type": "DataInfoUsers"
+          }
+        ]
+      },
+         {
+        "name": "DataInfoUsers",
+        "type": "Struct",
+        "description": "DataInfoDataInfoUsers information",
+        "fields": [
+          {
+            "name": "id",
+            "type": "int",
+            "mandatory": true
+          },
+          {
+            "name": "bricNumber",
+            "type": "string",
+            "maxLength": 100
+          }
+        ]
+      }
+    ]
+  }
+}

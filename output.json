@@ -1,0 +1,121 @@
+{
+  "datasetIri" : "https://example.org/resources/fabric-dataset-001",
+  "datasetName" : "Test Fabric Dataset",
+  "dictionaryName" : "PolicyDictionary",
+  "namespace" : "demo.policy",
+  "version" : "1",
+  "revision" : 5,
+  "resources" : [ {
+    "name" : "Policy",
+    "resourceType" : "LogicalData",
+    "parentName" : null,
+    "sourceTypeName" : "Policy",
+    "description" : "Policy information",
+    "fields" : [ {
+      "name" : "id",
+      "sourceName" : "id",
+      "dataType" : "int",
+      "description" : null,
+      "mandatory" : true,
+      "maxLength" : null
+    }, {
+      "name" : "policyNumber",
+      "sourceName" : "policyNumber",
+      "dataType" : "string",
+      "description" : null,
+      "mandatory" : null,
+      "maxLength" : 100
+    } ]
+  }, {
+    "name" : "policy.insurance",
+    "resourceType" : "LogicalData",
+    "parentName" : "Policy",
+    "sourceTypeName" : "Insurance",
+    "description" : "Insurance details",
+    "fields" : [ {
+      "name" : "premium",
+      "sourceName" : "premium",
+      "dataType" : "decimal",
+      "description" : null,
+      "mandatory" : null,
+      "maxLength" : null
+    }, {
+      "name" : "provider",
+      "sourceName" : "provider",
+      "dataType" : "string",
+      "description" : null,
+      "mandatory" : null,
+      "maxLength" : null
+    } ]
+  }, {
+    "name" : "policy.insurance.address",
+    "resourceType" : "LogicalData",
+    "parentName" : "policy.insurance",
+    "sourceTypeName" : "Address",
+    "description" : "Address details",
+    "fields" : [ {
+      "name" : "city",
+      "sourceName" : "city",
+      "dataType" : "string",
+      "description" : null,
+      "mandatory" : null,
+      "maxLength" : null
+    }, {
+      "name" : "zipCode",
+      "sourceName" : "zipCode",
+      "dataType" : "int",
+      "description" : null,
+      "mandatory" : null,
+      "maxLength" : null
+    }, {
+      "name" : "state",
+      "sourceName" : "state",
+      "dataType" : "string",
+      "description" : null,
+      "mandatory" : null,
+      "maxLength" : null
+    } ]
+  }, {
+    "name" : "DataInfo",
+    "resourceType" : "LogicalData",
+    "parentName" : null,
+    "sourceTypeName" : "DataInfo",
+    "description" : "DataInfo information",
+    "fields" : [ {
+      "name" : "id",
+      "sourceName" : "id",
+      "dataType" : "int",
+      "description" : null,
+      "mandatory" : true,
+      "maxLength" : null
+    }, {
+      "name" : "dataNumber",
+      "sourceName" : "dataNumber",
+      "dataType" : "string",
+      "description" : null,
+      "mandatory" : null,
+      "maxLength" : 100
+    } ]
+  }, {
+    "name" : "datainfo.datainfousers",
+    "resourceType" : "LogicalData",
+    "parentName" : "DataInfo",
+    "sourceTypeName" : "DataInfoUsers",
+    "description" : "DataInfoDataInfoUsers information",
+    "fields" : [ {
+      "name" : "id",
+      "sourceName" : "id",
+      "dataType" : "int",
+      "description" : null,
+      "mandatory" : true,
+      "maxLength" : null
+    }, {
+      "name" : "bricNumber",
+      "sourceName" : "bricNumber",
+      "dataType" : "string",
+      "description" : null,
+      "mandatory" : null,
+      "maxLength" : 100
+    } ]
+  } ]
+}
