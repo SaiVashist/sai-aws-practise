@@ -1,0 +1,40 @@
+TypeDefinition resolvedType =
+        definitions.get(normalized(fieldType));
+
+boolean isEnum = resolvedType != null
+        && "Enum".equalsIgnoreCase(resolvedType.kind());
+
+if (resolvedType != null
+        && "Struct".equalsIgnoreCase(resolvedType.kind())) {
+
+    // Struct -> separate LogicalData resource
+    String generatedName =
+            resourceName.toLowerCase(Locale.ROOT)
+            + "."
+            + localName.toLowerCase(Locale.ROOT);
+
+    complexFields.add(new ComplexField(
+            resolvedType,
+            generatedName,
+            optionalText(field, "description")));
+
+} else {
+
+    // Primitive, Enum and other non-Struct types
+    // are represented as LogicalFields.
+
+    String enumName = isEnum
+            ? resolvedType.name()
+            : null;
+
+    primitives.add(new LogicalField(
+            localName,
+            localName,
+            fieldType,
+            optionalText(field, "description"),
+            optionalBoolean(field, "mandatory"),
+            optionalInt(field, "maxLength"),
+            optionalTags(field),
+            isEnum,
+            enumName));
+}
