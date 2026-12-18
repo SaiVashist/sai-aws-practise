@@ -1,0 +1,17 @@
+public final class EnumLinkUtils {
+
+    private EnumLinkUtils() {}
+
+    public static String buildEnumLink(
+            String baseUrl,
+            String namespace,
+            String enumName) {
+
+        String url = baseUrl.replaceAll("/+$", "")
+                + "/" + namespace
+                + "/published/"
+                + enumName;
+
+        return String.format("[%s](%s)", enumName, url);
+    }
+}
