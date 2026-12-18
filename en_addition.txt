@@ -7,7 +7,6 @@ boolean isEnum = resolvedType != null
 if (resolvedType != null
         && "Struct".equalsIgnoreCase(resolvedType.kind())) {
 
-    // Struct -> separate LogicalData resource
     String generatedName =
             resourceName.toLowerCase(Locale.ROOT)
             + "."
@@ -19,9 +18,6 @@ if (resolvedType != null
             optionalText(field, "description")));
 
 } else {
-
-    // Primitive, Enum and other non-Struct types
-    // are represented as LogicalFields.
 
     String enumName = isEnum
             ? resolvedType.name()
