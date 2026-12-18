@@ -1,0 +1,21 @@
+if (desired.isEnum()) {
+
+    if (RelationConfig.enabled(config.enumBaseUrl())) {
+
+        String enumLink =
+            config.enumBaseUrl().replaceAll("/+$", "")
+            + "/" + desired.enumName();
+
+        addDiff(
+            changes,
+            warnings,
+            current,
+            "enumLink",
+            config.enumLinkPropertyIri(),
+            enumLink,
+            Kind.STRING
+        );
+    } else {
+        warnings.add("Enum base URL is not configured");
+    }
+}
