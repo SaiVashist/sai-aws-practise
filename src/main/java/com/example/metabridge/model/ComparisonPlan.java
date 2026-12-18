@@ -9,6 +9,7 @@ public record ComparisonPlan(
         List<ResourceUpdate> resourcesToUpdate,
         List<LinkCreate> relationshipsToCreate,
         List<UnlinkCandidate> relationshipsToUnlink,
+        List<String> relationshipsToDelete,
         List<String> warnings) {
 
     public enum ResourceKind { LOGICAL_DATA, LOGICAL_FIELD }
@@ -42,7 +43,7 @@ public record ComparisonPlan(
             String childName, String relationshipIri,
             String existingParentIri, String existingChildIri) {}
 
-    /** NEVER EXECUTE from this plan: ownership and edge direction are unverified. */
+    /** Review-only obsolete relationship; same contract as the original flat engine. */
     public record UnlinkCandidate(CatalogSnapshot.Link existingLink, String reason) {}
 
     public ComparisonPlan {
@@ -51,6 +52,8 @@ public record ComparisonPlan(
         resourcesToUpdate = List.copyOf(resourcesToUpdate);
         relationshipsToCreate = List.copyOf(relationshipsToCreate);
         relationshipsToUnlink = List.copyOf(relationshipsToUnlink);
+        // These are RESOURCE IRIs, not relationship type IRIs. Ordered candidates only.
+        relationshipsToDelete = List.copyOf(relationshipsToDelete);
         warnings = List.copyOf(warnings);
     }
 
@@ -66,9 +69,14 @@ public record ComparisonPlan(
         return Collections.unmodifiableMap(immutable);
     }
 
+    /** Compatibility accessor for the preceding DELETE-only revision. */
+    public List<String> resourcesToDelete() {
+        return relationshipsToDelete;
+    }
+
     public boolean hasNoChanges() {
         return logicalDataToCreate.isEmpty() && logicalFieldsToCreate.isEmpty()
                 && resourcesToUpdate.isEmpty() && relationshipsToCreate.isEmpty()
-                && relationshipsToUnlink.isEmpty();
+                && relationshipsToUnlink.isEmpty() && relationshipsToDelete.isEmpty();
     }
 }

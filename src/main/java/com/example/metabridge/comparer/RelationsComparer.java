@@ -32,8 +32,10 @@ public final class RelationsComparer {
         List<ComparisonPlan.ResourceUpdate> updates = new ArrayList<>();
         List<ComparisonPlan.LinkCreate> newLinks = new ArrayList<>();
         List<ComparisonPlan.UnlinkCandidate> unlink = new ArrayList<>();
+        List<String> delete = new ArrayList<>();
+        Set<String> retainedIris = new HashSet<>();
         Set<String> warnings = new LinkedHashSet<>();
-        Set<String> wantedLinks = new HashSet<>();
+        Set<LinkIdentity> wantedLinks = new HashSet<>();
 
         // The parser emits a flat, parent-first hierarchy. Reject incoherent input.
         Set<String> seenData = new HashSet<>();
@@ -57,6 +59,7 @@ public final class RelationsComparer {
             if (actualData == null) {
                 newData.add(desiredData); // Same original parser instance.
             } else {
+                retainedIris.add(actualData.iri());
                 var differences = propertyComparer.dataChanges(desiredData, actualData, warnings);
                 if (!differences.isEmpty()) {
                     updates.add(new ComparisonPlan.ResourceUpdate(
@@ -99,6 +102,7 @@ public final class RelationsComparer {
                     newFields.add(new ComparisonPlan.FieldCreate(
                             desiredData.name(), actualData.iri(), desiredField));
                 } else {
+                    retainedIris.add(actualField.iri());
                     var differences = propertyComparer.fieldChanges(desiredField, actualField, warnings);
                     if (!differences.isEmpty()) {
                         updates.add(new ComparisonPlan.ResourceUpdate(
@@ -125,18 +129,55 @@ public final class RelationsComparer {
         }
 
         if (authoritativeFullSnapshot) {
+            Set<String> fieldDeletes = new LinkedHashSet<>();
+            Set<String> dataDeletes = new LinkedHashSet<>();
+            Set<String> blockedParents = new HashSet<>();
+            // A resource may appear through more than one relationship. Never
+            // select an IRI that is still required in the desired snapshot.
             for (CatalogSnapshot.Link link : existing.links()) {
-                if (!wantedLinks.contains(semanticKey(link.kind(), link.parentName(),
-                        link.childName(), link.relationshipIri()))) {
-                    unlink.add(new ComparisonPlan.UnlinkCandidate(link,
-                            "REVIEW ONLY: confirm integration-owned link, exact directed endpoints "
-                            + "and safe unlink policy before execution."));
+                String expected = link.kind() == CatalogSnapshot.Kind.FIELD_TO_DATA
+                        ? config.fieldToDataRelIri() : config.datasetToDataRelIri();
+                if (!expected.equals(link.relationshipIri())) continue;
+                if (wantedLinks.contains(semanticKey(link.kind(), link.parentName(),
+                        link.childName(), link.relationshipIri()))) continue;
+                // Preserve the original UNLINK output independently of DELETE eligibility.
+                unlink.add(new ComparisonPlan.UnlinkCandidate(link,
+                        "REVIEW ONLY: confirm integration-owned link, exact directed endpoints "
+                        + "and safe unlink policy before execution."));
+                if (retainedIris.contains(link.childIri()) ||
+                        parsed.datasetIri().equals(link.childIri())) {
+                    warnings.add("DELETE suppressed: obsolete relationship points to retained resource "
+                            + link.childIri());
+                    if (link.kind() == CatalogSnapshot.Kind.FIELD_TO_DATA) {
+                        blockedParents.add(link.parentIri());
+                    }
+                    continue;
+                }
+                if (link.kind() == CatalogSnapshot.Kind.FIELD_TO_DATA) {
+                    fieldDeletes.add(link.childIri());
+                } else {
+                    dataDeletes.add(link.childIri());
                 }
             }
+            for (String iri : blockedParents) {
+                if (dataDeletes.remove(iri)) warnings.add(
+                        "DELETE suppressed: obsolete Logical Data has a retained/shared field " + iri);
+            }
+            // Ambiguous resource classification is unsafe: fail instead of deleting.
+            if (!Collections.disjoint(fieldDeletes, dataDeletes)) {
+                throw new IllegalStateException("Resource IRI appears as both Logical Field and Logical Data");
+            }
+            // Stable order: fields first, then Logical Data. Each IRI appears once.
+            delete.addAll(fieldDeletes);
+            delete.addAll(dataDeletes);
             if (!unlink.isEmpty()) warnings.add(
-                    "UNLINK entries are candidates only. Full source snapshot does NOT establish ownership.");
+                    "UNLINK entries are candidates only. Full source snapshot does NOT establish ownership. "
+                    + "UNLINK and DELETE are alternative removal plans; do not execute both for the same removal.");
+            if (!delete.isEmpty()) warnings.add(
+                    "DELETE candidates only: verify integration ownership, all external references, "
+                    + "snapshot freshness and child deletion success before execution.");
         } else {
-            warnings.add("Partial/unknown source snapshot: UNLINK candidates suppressed.");
+            warnings.add("Partial/unknown source snapshot: UNLINK and DELETE candidates suppressed.");
         }
 
         if (!newData.isEmpty() || !newFields.isEmpty()) {
@@ -152,12 +193,15 @@ public final class RelationsComparer {
                 + "Property removal needs an explicit, approved rule.");
 
         return new ComparisonPlan(newData, newFields, updates,
-                newLinks, unlink, new ArrayList<>(warnings));
+                newLinks, unlink, delete, new ArrayList<>(warnings));
     }
 
-    private static String semanticKey(CatalogSnapshot.Kind kind, String parentName,
-                                      String childName, String relationshipIri) {
-        return kind + "|" + (parentName == null ? "<DATASET>" : CatalogSnapshot.key(parentName))
-                + "|" + CatalogSnapshot.key(childName) + "|" + relationshipIri;
+    private record LinkIdentity(CatalogSnapshot.Kind kind, String parentName,
+                                String childName, String relationshipIri) {}
+
+    private static LinkIdentity semanticKey(CatalogSnapshot.Kind kind, String parentName,
+                                             String childName, String relationshipIri) {
+        return new LinkIdentity(kind, parentName == null ? null : CatalogSnapshot.key(parentName),
+                CatalogSnapshot.key(childName), relationshipIri);
     }
 }
